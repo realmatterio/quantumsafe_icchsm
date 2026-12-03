@@ -24,6 +24,10 @@ The Quantum-Safe ICCHSM (IronCAP Cryptographic Hardware Security Module) toolkit
 
 This user manual guides you through the demonstration interface for quantum-safe multisig key generation, signature, verification, key encapsulation, and DID credential generation.
 
+### New: RSA + PQC Multisig Story Demo
+
+Open [appPQCMultisig.html](appPQCMultisig.html) for a mobile-first, plain-language guide to RSA transition risk, NIST post-quantum signature families, and a guided live PQC signing and verification experience. The live HSM demo performs PQC signing only; it does not implement RSA signing or combined RSA-and-PQC verification.
+
 &nbsp;
 
 ## Getting Started

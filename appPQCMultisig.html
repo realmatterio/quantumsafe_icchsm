@@ -1,0 +1,1170 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f8fc">
+    <title>RSA + PQC: A Safer Signature Story | Real Matter</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --ink: #17233c;
+            --muted: #59677e;
+            --line: #dce5ef;
+            --paper: #fff;
+            --wash: #f5f8fc;
+            --blue: #1769d2;
+            --blue-dark: #124e9b;
+            --mint: #07866d;
+            --amber: #9a5c00;
+            --coral: #c64b39;
+            --shadow: 0 16px 44px rgba(28, 54, 91, .09);
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            margin: 0;
+            background: var(--wash);
+            color: var(--ink);
+            line-height: 1.55;
+        }
+        button, input, select { font: inherit; }
+        button { cursor: pointer; }
+        a { color: var(--blue-dark); }
+        .shell { width: min(100% - 28px, 1040px); margin-inline: auto; }
+
+        .topbar {
+            position: sticky;
+            z-index: 5;
+            top: 0;
+            border-bottom: 1px solid rgba(220, 229, 239, .9);
+            background: rgba(255, 255, 255, .94);
+            backdrop-filter: blur(14px);
+        }
+        .title-banner {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+        main { padding-bottom: 30px; }
+        .hero { padding: 48px 0 28px; }
+        .eyebrow {
+            color: var(--blue-dark);
+            font-size: .76rem;
+            font-weight: 800;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+        }
+        .hero > .eyebrow { margin-bottom: .5rem; }
+        h1, h2, h3, p { margin-top: 0; }
+        h1 {
+            max-width: 760px;
+            margin-bottom: 14px;
+            font-size: clamp(2.15rem, 8vw, 4.2rem);
+            line-height: 1.02;
+            letter-spacing: -.055em;
+        }
+        .hero h1 { color: #123d72; }
+        h2 { font-size: clamp(1.48rem, 5vw, 2.15rem); line-height: 1.12; letter-spacing: -.035em; }
+        h3 { font-size: 1.06rem; line-height: 1.25; }
+        .hero-copy { max-width: 660px; color: var(--muted); font-size: 1.06rem; }
+        .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+        .button {
+            min-height: 46px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border: 1px solid transparent;
+            border-radius: 12px;
+            background: var(--blue);
+            color: #fff;
+            font-weight: 750;
+            text-decoration: none;
+            transition: transform .15s ease, background .15s ease;
+        }
+        .button:hover { background: var(--blue-dark); transform: translateY(-1px); }
+        .button.secondary { border-color: var(--line); background: #fff; color: var(--ink); }
+        .button.secondary:hover { background: #edf4fc; }
+        .button:disabled { cursor: wait; opacity: .65; transform: none; }
+        .text-button {
+            padding: 0;
+            border: 0;
+            background: none;
+            color: var(--blue-dark);
+            font-weight: 750;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        .notice {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 15px 16px;
+            border: 1px solid #f1d7a8;
+            border-radius: 14px;
+            background: #fff9ec;
+            color: #65420d;
+            font-size: .92rem;
+        }
+        .notice.blue { border-color: #cbdcf5; background: #f0f6ff; color: #28466e; }
+        .notice.green { border-color: #c8eadf; background: #f0faf6; color: #165a49; }
+        .note-icon { flex: 0 0 auto; font-size: 1.12rem; line-height: 1.35; }
+        .success-check {
+            display: grid;
+            width: 38px;
+            height: 38px;
+            flex: 0 0 auto;
+            place-items: center;
+            border-radius: 50%;
+            background: #07866d;
+            color: #fff;
+            font-size: 1.45rem;
+            font-weight: 900;
+            box-shadow: 0 0 0 5px rgba(7, 134, 109, .12);
+        }
+
+        .story-card, .panel, .method-card, .step-card {
+            border: 1px solid var(--line);
+            border-radius: 20px;
+            background: var(--paper);
+            box-shadow: var(--shadow);
+            transition: box-shadow .22s ease, transform .22s ease, border-color .22s ease, background-color .22s ease;
+        }
+        .story-card:hover, .panel:hover, .step-card:hover { box-shadow: 0 20px 50px rgba(28, 54, 91, .13); transform: translateY(-2px); }
+        .story-card { padding: 20px; }
+        .story-heading { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
+        .story-heading p { margin-bottom: 0; color: var(--muted); }
+        .story-icon {
+            width: 42px; height: 42px; display: grid; place-items: center; flex: 0 0 auto;
+            border-radius: 14px; background: #eaf2ff; font-size: 1.25rem;
+        }
+        .shield-flow { display: grid; gap: 10px; }
+        .shield {
+            display: grid;
+            grid-template-columns: 44px 1fr auto;
+            align-items: center;
+            gap: 12px;
+            padding: 13px;
+            border: 1px solid var(--line);
+            border-radius: 15px;
+            background: #fbfcfe;
+        }
+        .shield-mark { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 13px; font-size: 1.2rem; }
+        .shield.rsa .shield-mark { background: #fff0e8; }
+        .shield.pqc .shield-mark { background: #e9f8f2; }
+        .shield strong { display: block; }
+        .shield small { color: var(--muted); }
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 9px;
+            border-radius: 999px;
+            background: #eaf2ff;
+            color: var(--blue-dark);
+            font-size: .72rem;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+        .joiner { text-align: center; color: var(--muted); font-size: .8rem; }
+        .flow-caption { margin: 14px 0 0; color: var(--muted); font-size: .88rem; }
+
+        .section { padding: 36px 0; scroll-margin-top: 140px; }
+        .section-heading { max-width: 710px; margin-bottom: 20px; }
+        .section-heading p { margin-bottom: 0; color: var(--muted); }
+        .panel { padding: 18px; }
+        .chart-layout { display: grid; gap: 16px; }
+        .chart-box { display: grid; place-items: center; padding: 4px; }
+        .pie-chart { width: min(100%, 260px); height: auto; overflow: visible; }
+        .slice { stroke: #fff; stroke-width: 3; transition: filter .2s ease, stroke-width .2s ease; }
+        .slice.selected { stroke: var(--ink); stroke-width: 5; filter: saturate(1.1); }
+        .slice-ml { fill: #3c78d8; }
+        .slice-sl { fill: #12a17e; }
+        .slice-fn { fill: #eea12f; }
+        .pie-center { fill: #fff; }
+        .pie-center-label { fill: var(--ink); font-size: 12px; font-weight: 800; text-anchor: middle; }
+        .legend { display: grid; gap: 8px; }
+        .legend-button {
+            display: grid;
+            grid-template-columns: 13px 1fr auto;
+            align-items: center;
+            gap: 9px;
+            width: 100%;
+            padding: 10px 11px;
+            border: 1px solid transparent;
+            border-radius: 12px;
+            background: #f7f9fc;
+            color: var(--ink);
+            text-align: left;
+        }
+        .legend-button[aria-pressed="true"] { border-color: #a9c5eb; background: #eef5ff; }
+        .swatch { width: 12px; height: 12px; border-radius: 4px; }
+        .swatch.ml { background: #3c78d8; }
+        .swatch.sl { background: #12a17e; }
+        .swatch.fn { background: #eea12f; }
+        .legend-button small { color: var(--muted); }
+        .chart-caption { margin: 12px 0 0; color: var(--muted); font-size: .8rem; }
+        .method-card { margin-top: 16px; padding: 18px; box-shadow: none; }
+        .method-card.updated { border-color: #9bbce7; box-shadow: 0 0 0 4px rgba(23, 105, 210, .08); }
+        .method-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        .method-title h3 { margin: 0; }
+        .method-description { margin: 10px 0 16px; color: var(--muted); }
+        .metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+        .metric { padding: 11px; border-radius: 12px; background: #f5f8fc; }
+        .metric small { display: block; margin-bottom: 3px; color: var(--muted); font-size: .75rem; }
+        .metric strong { font-size: .92rem; }
+        .pros-cons { display: grid; gap: 12px; margin-top: 15px; }
+        .pros-cons ul { margin: 7px 0 0; padding-left: 19px; color: var(--muted); font-size: .9rem; }
+        .pros-cons li + li { margin-top: 4px; }
+        .status-label { color: var(--mint); font-weight: 750; }
+        .status-label.pending { color: var(--amber); }
+
+        .steps { display: grid; gap: 13px; }
+        .step-card { padding: 18px; scroll-margin-top: 145px; }
+        .step-top { display: flex; align-items: flex-start; gap: 12px; }
+        .step-number {
+            width: 34px; height: 34px; display: grid; place-items: center; flex: 0 0 auto;
+            border-radius: 12px; background: #eaf2ff; color: var(--blue-dark); font-weight: 850;
+        }
+        .step-top h3 { margin: 3px 0 4px; }
+        .step-top p { margin: 0; color: var(--muted); font-size: .9rem; }
+        .step-body { margin-top: 17px; }
+        label { display: block; margin-bottom: 6px; font-size: .86rem; font-weight: 750; }
+        input {
+            width: 100%;
+            min-height: 46px;
+            padding: 10px 12px;
+            border: 1px solid #cbd6e3;
+            border-radius: 11px;
+            background: #fff;
+            color: var(--ink);
+        }
+        input:focus { outline: 3px solid rgba(23, 105, 210, .18); border-color: var(--blue); }
+        .field-help { margin: 7px 0 0; color: var(--muted); font-size: .8rem; }
+        .two-fields { display: grid; gap: 12px; }
+        .step-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 13px; }
+        .output {
+            min-height: 48px;
+            max-height: 230px;
+            overflow: auto;
+            margin-top: 12px;
+            padding: 12px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: #f7f9fc;
+            color: #293a54;
+            font: .82rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+            transition: border-color .2s ease, background-color .2s ease, color .2s ease;
+        }
+        .output:empty::before { content: "Your result will appear here."; color: #78869a; font-family: inherit; }
+        #key-output { max-height: none; overflow: visible; }
+        .output.success { border-color: #a7dfca; background: #f0faf6; color: #165a49; }
+        .output.error { border-color: #f0c2ba; background: #fff5f3; color: #863a2e; }
+        .progress-list { display: grid; gap: 8px; margin: 15px 0 0; padding: 0; list-style: none; }
+        .progress-list li { display: flex; gap: 8px; color: var(--muted); font-size: .87rem; }
+        .progress-list li.done { color: #12634e; font-weight: 700; }
+        .progress-list li.current { color: var(--blue-dark); font-weight: 700; }
+        .dot { width: 19px; flex: 0 0 auto; text-align: center; }
+        .verify-result { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 13px; border-radius: 12px; background: #f0faf6; color: #165a49; font-weight: 800; }
+        .verify-result[hidden] { display: none; }
+        .verify-result.unconfirmed { background: #fff9ec; color: #65420d; }
+        .verification-check { display: grid; width: 28px; height: 28px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: #07866d; color: #fff; font-size: 1.1rem; }
+        .connection-arrows { display: none; overflow: hidden; min-width: 58px; color: #fff; white-space: nowrap; }
+        #load-key.is-loading .connection-arrows { display: inline-block; animation: arrows-travel .85s linear infinite; }
+        @keyframes arrows-travel {
+            from { transform: translateX(-14px); opacity: .5; }
+            50% { opacity: 1; }
+            to { transform: translateX(14px); opacity: .5; }
+        }
+        .signature-full {
+            max-height: calc(82vh - 120px);
+            overflow: auto;
+            margin: 0;
+            padding: 14px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: #f7f9fc;
+            color: #293a54;
+            font: .78rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+            user-select: text;
+        }
+        .summary-chart { display: block; width: min(100%, 240px); margin: 8px auto 16px; }
+        .summary-slice { stroke: #fff; stroke-width: 2; }
+        .summary-message { fill: #3c78d8; }
+        .summary-hash { fill: #12a17e; }
+        .summary-signature { fill: #eea12f; }
+        .summary-legend { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+        .summary-legend li { display: grid; grid-template-columns: 12px 1fr auto; align-items: center; gap: 9px; }
+        .summary-legend strong { font-size: .86rem; }
+        .summary-legend small { display: block; color: var(--muted); font-size: .76rem; }
+        .summary-legend output { font-size: .86rem; font-weight: 800; text-align: right; }
+        .summary-help { margin: 13px 0 0; color: var(--muted); font-size: .8rem; }
+        .motion-block {
+            opacity: 1;
+            transform: none;
+        }
+        .motion-ready .motion-block {
+            opacity: 0;
+            transform: translateY(17px);
+            transition: opacity .55s ease, transform .55s cubic-bezier(.2,.7,.25,1);
+        }
+        .motion-ready .motion-block.is-visible { opacity: 1; transform: translateY(0); }
+        .disclaimer { margin-top: 16px; }
+        .source-list { display: flex; flex-wrap: wrap; gap: 12px 18px; margin: 10px 0 0; font-size: .86rem; }
+        footer { padding: 24px 0 30px; border-top: 1px solid var(--line); color: var(--muted); font-size: .84rem; }
+        footer p { margin-bottom: 7px; }
+
+        dialog {
+            width: min(100% - 28px, 620px);
+            max-height: min(82vh, 760px);
+            padding: 0;
+            overflow: hidden;
+            border: 1px solid var(--line);
+            border-radius: 20px;
+            background: #fff;
+            color: var(--ink);
+            box-shadow: 0 25px 80px rgba(18, 38, 68, .25);
+        }
+        dialog::backdrop { background: rgba(16, 29, 49, .48); backdrop-filter: blur(3px); }
+        .dialog-head { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 18px 20px; border-bottom: 1px solid var(--line); }
+        .dialog-head h2 { margin: 0; font-size: 1.25rem; }
+        .dialog-close { width: 40px; height: 40px; border: 0; border-radius: 12px; background: #f0f3f8; color: var(--ink); font-size: 1.25rem; }
+        .dialog-content { max-height: calc(82vh - 78px); overflow: auto; padding: 20px; color: #3f4e64; }
+        .dialog-content h3 { margin: 20px 0 6px; color: var(--ink); }
+        .dialog-content h3:first-child { margin-top: 0; }
+        .dialog-content li + li { margin-top: 6px; }
+
+        @media (min-width: 700px) {
+            .shell { width: min(100% - 48px, 1040px); }
+            .hero { padding-top: 66px; }
+            .story-card, .panel { padding: 25px; }
+            .shield-flow { grid-template-columns: 1fr auto 1fr; align-items: center; }
+            .joiner { max-width: 94px; }
+            .chart-layout { grid-template-columns: minmax(230px, .75fr) 1.25fr; align-items: center; }
+            .method-card { padding: 22px; }
+            .pros-cons { grid-template-columns: 1fr 1fr; }
+            .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .step-card:last-child { grid-column: 1 / -1; }
+            .two-fields { grid-template-columns: 1fr 1fr; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            *, *::before, *::after { transition-duration: .01ms !important; }
+            #load-key.is-loading .connection-arrows { animation: none; }
+            .motion-ready .motion-block, .motion-ready .motion-block.is-visible { opacity: 1; transform: none; }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <img class="title-banner" src="Logo_Title_IronCAP_RealMatter_1000x150.png" alt="IronCAP and Real Matter">
+    </header>
+
+    <main class="shell">
+        <section class="hero" aria-labelledby="page-title">
+            <div class="eyebrow">A simple guide to the next chapter of PQC trust</div>
+            <h1 id="page-title">RSA signatures protected us yesterday. Adding a post-quantum signature can help prepare us for tomorrow.</h1>
+            <p class="hero-copy">RSA-2048 protects many digital systems today. Quantum-safe signatures add a second kind of protection, helping organizations move carefully toward a future where quantum computers may challenge today’s public-key cryptography.</p>
+            <div class="hero-actions">
+                <a class="button" href="#try-it">Try the guided demo <span aria-hidden="true">↓</span></a>
+                <button class="button secondary" type="button" data-detail="quantum">What is the RSA risk?</button>
+            </div>
+        </section>
+
+        <section class="story-card" aria-labelledby="story-title">
+            <div class="story-heading">
+                <div class="story-icon" aria-hidden="true">🛡️</div>
+                <div>
+                    <h2 id="story-title">The “two locks” idea</h2>
+                    <p>During a transition, a real dual-signature design can keep the familiar RSA signature and add a post-quantum (PQC) signature over the same document.</p>
+                </div>
+            </div>
+            <div class="shield-flow" role="img" aria-label="One document is protected by both an RSA signature and a post-quantum signature. A verifier checks both signatures.">
+                <div class="shield rsa">
+                    <span class="shield-mark" aria-hidden="true">🔐</span>
+                    <span><strong>RSA signature</strong><small>Proven in today’s systems</small></span>
+                    <span class="pill">TODAY</span>
+                </div>
+                <div class="joiner" aria-hidden="true">Same document<br>+ both checks</div>
+                <div class="shield pqc">
+                    <span class="shield-mark" aria-hidden="true">🌱</span>
+                    <span><strong>PQC signature</strong><small>Designed for a quantum era</small></span>
+                    <span class="pill">ADDED LAYER</span>
+                </div>
+            </div>
+            <p class="flow-caption">In a carefully designed transition, the verifier checks both signatures according to a clear policy. Adding PQC does not make RSA itself quantum-safe; it adds a separate signature while systems migrate.</p>
+            <div class="notice blue" style="margin-top:16px">
+                <span class="note-icon" aria-hidden="true">ℹ</span>
+                <div><strong>What this demo actually does:</strong> the live HSM portion below creates and verifies a PQC signature only. It does not create an RSA signature or run a combined RSA-and-PQC verifier. Here, “two locks” means two algorithm signatures—not multiple people or threshold signing. The picture explains the transition concept; it is not a claim that this demo implements hybrid signing.</div>
+            </div>
+        </section>
+
+        <section class="section" id="methods" aria-labelledby="methods-title">
+            <div class="section-heading">
+                <div class="eyebrow">Choose your second lock</div>
+                <h2 id="methods-title">Three signature families, different trade-offs</h2>
+                <p>Tap a slice or a label to explore. The pie is an equal-size map of three NIST PQC signature families—not a popularity or market-share chart.</p>
+            </div>
+            <div class="panel">
+                <div class="chart-layout">
+                    <div class="chart-box">
+                        <svg class="pie-chart" viewBox="0 0 220 220" role="img" aria-labelledby="pie-title pie-description">
+                            <title id="pie-title">Three NIST post-quantum signature families</title>
+                            <desc id="pie-description">Three equal illustrative slices: ML-DSA, SLH-DSA, and Falcon-based FN-DSA, which is still undergoing standardization.</desc>
+                            <path class="slice slice-ml selected" data-method="mldsa" d="M110 110 L110 10 A100 100 0 0 1 196.6 160 Z" tabindex="0" role="button" aria-label="Select ML-DSA">
+                                <title>ML-DSA (FIPS 204)</title>
+                            </path>
+                            <path class="slice slice-sl" data-method="slhdsa" d="M110 110 L196.6 160 A100 100 0 0 1 23.4 160 Z" tabindex="0" role="button" aria-label="Select SLH-DSA">
+                                <title>SLH-DSA (FIPS 205)</title>
+                            </path>
+                            <path class="slice slice-fn" data-method="fndsa" d="M110 110 L23.4 160 A100 100 0 0 1 110 10 Z" tabindex="0" role="button" aria-label="Select Falcon-based FN-DSA">
+                                <title>Falcon-based FN-DSA (standardization ongoing)</title>
+                            </path>
+                            <circle class="pie-center" cx="110" cy="110" r="44"></circle>
+                            <text class="pie-center-label" x="110" y="106">3 families</text>
+                            <text class="pie-center-label" x="110" y="123">1 landscape</text>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="legend" aria-label="Select a signature family">
+                            <button class="legend-button" type="button" data-method="mldsa" aria-pressed="true">
+                                <span class="swatch ml"></span><span><strong>ML-DSA</strong><br><small>Dilithium · FIPS 204</small></span><span aria-hidden="true">›</span>
+                            </button>
+                            <button class="legend-button" type="button" data-method="slhdsa" aria-pressed="false">
+                                <span class="swatch sl"></span><span><strong>SLH-DSA</strong><br><small>SPHINCS+ · FIPS 205</small></span><span aria-hidden="true">›</span>
+                            </button>
+                            <button class="legend-button" type="button" data-method="fndsa" aria-pressed="false">
+                                <span class="swatch fn"></span><span><strong>FN-DSA candidate</strong><br><small>Falcon · standardization ongoing</small></span><span aria-hidden="true">›</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <p class="chart-caption">The equal slices are just a visual index. They do not represent adoption, security ranking, or the percentage of systems using each algorithm.</p>
+
+                <article class="method-card" aria-live="polite">
+                    <div class="method-title">
+                        <h3 id="method-name">ML-DSA (Dilithium)</h3>
+                        <span class="pill" id="method-status">NIST standard · FIPS 204</span>
+                    </div>
+                    <p class="method-description" id="method-description">A lattice-based signature designed as a practical, general-purpose post-quantum choice.</p>
+                    <div class="metrics">
+                        <div class="metric"><small>Speed feel</small><strong id="method-speed">Typically quick; benchmark your device</strong></div>
+                        <div class="metric"><small>Example signature size</small><strong id="method-size">2,420 bytes</strong></div>
+                        <div class="metric"><small>Example public key</small><strong id="method-key">1,312 bytes</strong></div>
+                        <div class="metric"><small>NIST security category</small><strong id="method-level">2 · ML-DSA-44</strong></div>
+                    </div>
+                    <div class="pros-cons">
+                        <div><strong>Why consider it</strong><ul id="method-pros"></ul></div>
+                        <div><strong>What to plan for</strong><ul id="method-cons"></ul></div>
+                    </div>
+                    <button class="text-button" type="button" data-detail="methods" style="margin-top:14px">More about the comparison</button>
+                </article>
+            </div>
+        </section>
+
+        <section class="section" id="flow" aria-labelledby="flow-title">
+            <div class="section-heading">
+                <div class="eyebrow">A plain-language flow</div>
+                <h2 id="flow-title">How a PQC signature joins the journey</h2>
+                <p>Think of a signature as a tamper-evident wax seal: anyone with the right public key can check that the document still matches the seal.</p>
+            </div>
+            <div class="panel">
+                <div class="shield-flow" aria-label="Document is hashed, signed with a PQC key, then checked by a verifier">
+                    <div class="shield"><span class="shield-mark" aria-hidden="true">📄</span><span><strong>1 · The message</strong><small>Your document or demo text</small></span></div>
+                    <div class="joiner" aria-hidden="true">↓ made into a short fingerprint</div>
+                    <div class="shield"><span class="shield-mark" aria-hidden="true">🖊️</span><span><strong>2 · The signature</strong><small>Created with a protected PQC key</small></span></div>
+                </div>
+                <div class="joiner" aria-hidden="true" style="padding:8px">↓ sent with the message</div>
+                <div class="shield"><span class="shield-mark" aria-hidden="true">✅</span><span><strong>3 · The check</strong><small>A verifier tests whether the signature matches</small></span></div>
+                <p class="flow-caption">If even one character changes after signing, a correct verifier should reject that signature. A digital signature can show integrity and possession of a signing key; it does not, by itself, prove that a message is true or that a key belongs to a particular person.</p>
+            </div>
+        </section>
+
+        <section class="section" id="try-it" aria-labelledby="try-title">
+            <div class="section-heading">
+                <div class="eyebrow">Your guided experience</div>
+                <h2 id="try-title">Try adding the PQC layer</h2>
+                <p>Choose an available HSM method, prepare a sample message, and ask the HSM to sign and verify it. Each step reports the live demo service response.</p>
+            </div>
+            <div class="notice blue disclaimer">
+                <span class="note-icon" aria-hidden="true">ⓘ</span>
+                <div>This page calls the demo's remote ICCHSM services. Use only a non-sensitive test message and a PIN authorized for the demo slot. Do not enter production PINs, secrets, or private data. This experience demonstrates only the PQC side—not RSA+PQC dual signing.</div>
+            </div>
+
+            <ol class="progress-list" aria-label="Demo progress">
+                <li class="current" data-progress="1"><span class="dot">○</span> 1. Pick a PQC family</li>
+                <li data-progress="2"><span class="dot">○</span> 2. Connect securely and fingerprint a message</li>
+                <li data-progress="3"><span class="dot">○</span> 3. Sign and verify</li>
+                <li data-progress="4"><span class="dot">○</span> 4. Compare message, fingerprint, and signature sizes</li>
+            </ol>
+
+            <div class="steps" style="margin-top:14px">
+                <article class="step-card" id="demo-step-1">
+                    <div class="step-top"><span class="step-number">1</span><div><h3>Pick your PQC family</h3><p>This live toolkit uses the demonstration's original algorithm names.</p></div></div>
+                    <div class="step-body">
+                        <label for="demo-method">Signature method</label>
+                        <select id="demo-method" style="width:100%;min-height:46px;padding:10px 12px;border:1px solid #cbd6e3;border-radius:11px;background:#fff;color:var(--ink)">
+                            <option value="sphincs">SPHINCS+ / SLH-DSA</option>
+                            <option value="dilithium">Dilithium / ML-DSA</option>
+                            <option value="falcon">Falcon family · standardization ongoing</option>
+                        </select>
+                        <label for="demo-method-id" style="margin-top:12px">Signature key ID</label>
+                        <input id="demo-method-id" type="text" value="322601A" readonly aria-readonly="true">
+                        <p class="field-help">The chart and demo method stay in sync. The Falcon-based option is still undergoing NIST standardization.</p>
+                    </div>
+                </article>
+
+                <article class="step-card" id="demo-step-2">
+                    <div class="step-top"><span class="step-number">2</span><div><h3>Prepare your message</h3><p>Connect to the ICCHSM and create a fingerprint for this demo text.</p></div></div>
+                    <div class="step-body">
+                        <div class="two-fields">
+                            <div>
+                                <label for="demo-slot">HSM slot</label>
+                                <select id="demo-slot" style="width:100%;min-height:46px;padding:10px 12px;border:1px solid #cbd6e3;border-radius:11px;background:#fff;color:var(--ink)">
+                                    <option value="1209011109">1209011109</option>
+                                    <option value="1661660599">1661660599</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="demo-pin">Demo PIN</label>
+                                <input id="demo-pin" type="password" inputmode="numeric" autocomplete="off" placeholder="4321">
+                            </div>
+                        </div>
+                        <div class="step-actions">
+                            <button class="button secondary" id="load-key" type="button" aria-live="polite">
+                                <span class="button-label">Connect to secure ICCHSM</span>
+                                <span class="connection-arrows" aria-hidden="true">→ → →</span>
+                            </button>
+                        </div>
+                        <pre class="output" id="key-output" role="status" aria-live="polite"></pre>
+                        <button class="text-button" id="view-key-details" type="button" hidden>View full ICCHSM key details</button>
+                        <div style="margin-top:14px">
+                            <label for="demo-message">A non-sensitive test message</label>
+                            <input id="demo-message" type="text" value="I approve this sample transaction." maxlength="500" autocomplete="off">
+                            <div class="step-actions">
+                                <button class="button" id="hash-message" type="button">Save &amp; create fingerprint</button>
+                            </div>
+                            <pre class="output" id="hash-output" role="status" aria-live="polite"></pre>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="step-card" id="demo-step-3">
+                    <div class="step-top"><span class="step-number">3</span><div><h3>Sign it, then check it</h3><p>The HSM signs the saved message with the selected PQC key.</p></div></div>
+                    <div class="step-body">
+                        <div class="step-actions">
+                            <button class="button" id="sign-message" type="button">Create PQC signature</button>
+                            <button class="button secondary" id="verify-signature" type="button">Verify signature</button>
+                        </div>
+                        <pre class="output" id="sign-output" role="status" aria-live="polite"></pre>
+                        <button class="text-button" id="view-signature" type="button" hidden>View full PQC signature</button>
+                        <div class="verify-result" id="verify-result" hidden role="status"></div>
+                    </div>
+                </article>
+                <article class="step-card" id="demo-step-4">
+                    <div class="step-top"><span class="step-number">4</span><div><h3>Summary: see what travels</h3><p>Compare the message, its fingerprint, and the PQC signature by size.</p></div></div>
+                    <div class="step-body">
+                        <svg class="summary-chart" viewBox="0 0 220 220" role="img" aria-labelledby="summary-pie-title summary-pie-description">
+                            <title id="summary-pie-title">Message, fingerprint, and signature size comparison</title>
+                            <desc id="summary-pie-description">Complete the message and signature steps to compare their actual byte lengths in this pie chart.</desc>
+                            <path class="summary-slice summary-message" id="summary-slice-message"></path>
+                            <path class="summary-slice summary-hash" id="summary-slice-hash"></path>
+                            <path class="summary-slice summary-signature" id="summary-slice-signature"></path>
+                        </svg>
+                        <ul class="summary-legend">
+                            <li><span class="swatch ml"></span><span><strong>Message</strong><small>UTF-8 encoded bytes</small></span><output id="summary-message-size">Not measured yet</output></li>
+                            <li><span class="swatch sl"></span><span><strong>Fingerprint</strong><small>Hash returned by ICCHSM</small></span><output id="summary-hash-size">Not measured yet</output></li>
+                            <li><span class="swatch fn"></span><span><strong>PQC signature</strong><small>Signature returned by ICCHSM</small></span><output id="summary-signature-size">Not measured yet</output></li>
+                        </ul>
+                        <p class="summary-help" id="summary-note">The pie uses actual byte proportions. A small message or fingerprint may appear as a very thin slice next to a large signature.</p>
+                    </div>
+                </article>
+            </div>
+            <div class="notice green disclaimer">
+                <span class="success-check" aria-hidden="true">✓</span>
+                <div><strong>What success means:</strong> Real Matter's demo ICCHSM accepted the selected PQC operation, and its verifier accepted the signature for the saved demo message. It does not test an RSA signature or prove a complete hybrid system.</div>
+            </div>
+        </section>
+
+        <section class="section" aria-labelledby="learn-title">
+            <div class="section-heading">
+                <div class="eyebrow">Learn more</div>
+                <h2 id="learn-title">A sensible transition, not a panic button</h2>
+                <p>Security teams should inventory where public-key signatures are used, prioritize long-lived and high-impact systems, and test interoperable migration plans with qualified experts.</p>
+            </div>
+            <div class="panel">
+                <p><strong>Useful official references</strong></p>
+                <div class="source-list">
+                    <a href="https://csrc.nist.gov/pubs/fips/204/final" target="_blank" rel="noopener noreferrer">NIST FIPS 204 · ML-DSA</a>
+                    <a href="https://csrc.nist.gov/pubs/fips/205/final" target="_blank" rel="noopener noreferrer">NIST FIPS 205 · SLH-DSA</a>
+                    <a href="https://csrc.nist.gov/projects/post-quantum-cryptography" target="_blank" rel="noopener noreferrer">NIST PQC standards &amp; migration</a>
+                    <a href="https://csrc.nist.gov/pubs/ir/8547/final" target="_blank" rel="noopener noreferrer">NIST IR 8547 · transition guidance</a>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="shell">
+            <p><strong>© Real Matter Technology Limited.</strong> All rights reserved.</p>
+            <p>Presented by <a href="https://www.realmatter.io" target="_blank" rel="noopener noreferrer">Real Matter · www.realmatter.io</a></p>
+            <p>The <a href="https://ironcap.ca/" target="_blank" rel="noopener noreferrer"><strong>IronCAP™</strong></a> ICCHSM Toolkits allow vendors of a wide variety of vertical applications to easily transform their products, ensuring protection against cyberattacks from not only today's classical computing world but also future threats from quantum computers.</p>
+            <p aria-hidden="true">⬙</p>
+            <p><a href="https://www.01com.com/" target="_blank" rel="noopener noreferrer"><strong>01 Quantum</strong></a> and <a href="https://www.realmatter.io/" target="_blank" rel="noopener noreferrer"><strong>Real Matter Technology</strong></a> combine their expertise in Quantum-Safe <a href="https://ironcap.ca/" target="_blank" rel="noopener noreferrer"><strong>IronCAP</strong></a> and <a href="https://quantumbesu.web.app/quantumbesu.html/" target="_blank" rel="noopener noreferrer"><strong>Chip-Level Blockchain</strong></a> technologies to deliver post-quantum cryptography (PQC) solutions that redefine security standards for the financial world.</p>
+        </div>
+    </footer>
+
+    <dialog id="detail-dialog" aria-labelledby="dialog-title">
+        <div class="dialog-head">
+            <h2 id="dialog-title">More detail</h2>
+            <button class="dialog-close" type="button" aria-label="Close details">×</button>
+        </div>
+        <div class="dialog-content" id="dialog-content"></div>
+    </dialog>
+
+    <script>
+        "use strict";
+
+        const families = {
+            mldsa: {
+                name: "ML-DSA (Dilithium)",
+                status: "NIST standard · FIPS 204",
+                description: "A lattice-based signature designed as a practical, general-purpose post-quantum choice.",
+                speed: "Typically quick; benchmark your device",
+                size: "2,420 bytes",
+                key: "1,312 bytes",
+                level: "2 · ML-DSA-44",
+                pros: ["Final NIST standard, available for use now.", "A balanced general-purpose option in many deployments."],
+                cons: ["Signatures are larger than familiar RSA signatures.", "Test actual performance and protocol size limits."],
+                detail: "<p>Example: ML-DSA-44. FIPS 204 lists a 1,312-byte public key and 2,420-byte signature. NIST security category 2 is a category label—not a promise of an exact number of years of protection. Real performance depends on the library, device, and implementation.</p>"
+            },
+            slhdsa: {
+                name: "SLH-DSA (SPHINCS+)",
+                status: "NIST standard · FIPS 205",
+                description: "A stateless, hash-based signature family that offers a different design approach from lattice-based ML-DSA.",
+                speed: "Can trade speed for smaller signatures",
+                size: "7,856 bytes",
+                key: "32 bytes",
+                level: "1 · SHA2-128s",
+                pros: ["Final NIST standard based on hash functions.", "Stateless signing avoids managing a changing one-time-signature state."],
+                cons: ["Example signature is larger than ML-DSA-44's.", "Parameter variants trade signature size against performance."],
+                detail: "<p>Example: SLH-DSA-SHA2-128s. FIPS 205 lists a 32-byte public key and 7,856-byte signature for this parameter set. Other SLH-DSA variants have different sizes and speed trade-offs. NIST security category 1 is a category label.</p>"
+            },
+            fndsa: {
+                name: "Falcon-based FN-DSA",
+                status: "NIST standardization ongoing",
+                description: "A compact lattice-based signature family selected by NIST for ongoing standardization; it is not yet a final FIPS standard.",
+                speed: "Compact; implementation-sensitive",
+                size: "≈666 bytes*",
+                key: "≈897 bytes*",
+                level: "1 · Falcon-512 reference*",
+                pros: ["The Falcon-512 reference has very compact signatures and keys.", "May suit applications with tight message-size budgets."],
+                cons: ["NIST standardization is still in progress; not a final FIPS standard.", "Implementation and interoperability choices need extra care."],
+                detail: "<p>*The figures shown are for the existing Falcon-512 reference, not a final FN-DSA standard parameter set. NIST identifies Falcon as an algorithm selected for ongoing standardization. Do not treat these sample dimensions as a finalized specification or assume different implementations are interchangeable.</p>"
+            }
+        };
+
+        const details = {
+            quantum: {
+                title: "What is the RSA-2048 concern?",
+                html: "<h3>The quantum threat: a future cryptography challenge</h3><p>RSA’s security relies on the difficulty of factoring very large numbers with today’s computers. Shor’s algorithm shows how a sufficiently capable, fault-tolerant quantum computer could change that for RSA. No such machine is currently known to be capable of breaking RSA-2048, and no trustworthy date can be promised.</p><h3>The AI factor: a different kind of pressure</h3><p>AI does not make RSA mathematically factorable and is not a substitute for a quantum computer running Shor’s algorithm. AI can, however, help attackers scale convincing impersonation, automate parts of vulnerability research, or sift through stolen data faster. It can also help defenders find weaknesses and monitor systems. These are operational and social-engineering risks—not an AI cryptographic break of RSA.</p><h3>Why plan before then?</h3><p>Large systems take years to inventory, redesign, test, and migrate. Long-lived signed records may also need trustworthy verification far into the future. That makes crypto-agility and careful planning worthwhile now.</p><h3>What does a second signature change?</h3><p>In a properly designed hybrid transition, a PQC signature is added alongside RSA and both are checked under an explicit policy. It does not transform RSA into quantum-safe cryptography, and using two algorithms also introduces larger messages and integration complexity.</p>"
+            },
+            methods: {
+                title: "How to read the method comparison",
+                html: "<h3>Levels and sizes</h3><p>The byte counts are for representative parameter sets and refer to raw public keys and signatures—not the whole message, certificate, or transport protocol. NIST security categories describe relative benchmark strength; they are not direct forecasts of a breaking date.</p><h3>Speed is not one universal number</h3><p>Signing and verification time vary by implementation, processor, hardware security module, and parameters. “Quick” or “compact” is an orientation, not a benchmark. Measure your own end-to-end system before choosing.</p><h3>Standardization status matters</h3><p>ML-DSA (FIPS 204) and SLH-DSA (FIPS 205) are final NIST standards. Falcon-based FN-DSA is still in NIST's ongoing standardization process; the Falcon dimensions shown here are reference figures, not a final FN-DSA specification.</p><h3>These are not interchangeable drop-ins</h3><p>Key formats, APIs, validation rules, and interoperability depend on the exact standard and implementation. Use a reviewed migration plan and standards-conformant implementations.</p>"
+            }
+        };
+
+        function setMethod(id) {
+            const method = families[id];
+            if (!method) return;
+            const methodSelect = document.getElementById("demo-method");
+            const liveMethod = methodByFamily[id];
+            if (methodSelect.value && methodSelect.value !== liveMethod) {
+                methodSelect.value = liveMethod;
+                document.getElementById("demo-method-id").value = liveMethods[liveMethod].id;
+                signatureIsCreated = false;
+                signatureIsVerified = false;
+                currentSignature = "";
+                document.getElementById("view-signature").hidden = true;
+                document.getElementById("verify-result").hidden = true;
+                showResult("sign-output", "", "");
+                updateSummary();
+                updateProgress();
+            }
+            document.querySelectorAll(".legend-button").forEach(button => {
+                button.setAttribute("aria-pressed", String(button.dataset.method === id));
+            });
+            document.querySelectorAll(".slice").forEach(slice => {
+                slice.classList.toggle("selected", slice.dataset.method === id);
+            });
+            document.getElementById("method-name").textContent = method.name;
+            const status = document.getElementById("method-status");
+            status.textContent = method.status;
+            status.classList.toggle("pending", id === "fndsa");
+            document.getElementById("method-description").textContent = method.description;
+            document.getElementById("method-speed").textContent = method.speed;
+            document.getElementById("method-size").textContent = method.size;
+            document.getElementById("method-key").textContent = method.key;
+            document.getElementById("method-level").textContent = method.level;
+            const methodCard = document.querySelector(".method-card");
+            methodCard.classList.add("updated");
+            window.setTimeout(() => methodCard.classList.remove("updated"), 500);
+            for (const [target, lines] of [["method-pros", method.pros], ["method-cons", method.cons]]) {
+                const list = document.getElementById(target);
+                list.replaceChildren(...lines.map(line => {
+                    const item = document.createElement("li");
+                    item.textContent = line;
+                    return item;
+                }));
+            }
+        }
+
+        document.querySelectorAll(".legend-button, .slice").forEach(control => {
+            control.addEventListener("click", () => setMethod(control.dataset.method));
+            if (control.classList.contains("slice")) {
+                control.addEventListener("keydown", event => {
+                    if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setMethod(control.dataset.method);
+                    }
+                });
+            }
+        });
+
+        const dialog = document.getElementById("detail-dialog");
+        const dialogTitle = document.getElementById("dialog-title");
+        const dialogContent = document.getElementById("dialog-content");
+        document.querySelectorAll("[data-detail]").forEach(button => {
+            button.addEventListener("click", () => {
+                const detail = details[button.dataset.detail];
+                if (!detail) return;
+                dialogTitle.textContent = detail.title;
+                dialogContent.innerHTML = detail.html;
+                dialog.showModal();
+            });
+        });
+        dialog.querySelector(".dialog-close").addEventListener("click", () => dialog.close());
+        dialog.addEventListener("click", event => {
+            if (event.target === dialog) dialog.close();
+        });
+        function showFullDetails(title, content) {
+            dialogTitle.textContent = title;
+            const detailsView = document.createElement("pre");
+            detailsView.className = "signature-full";
+            detailsView.textContent = content;
+            dialogContent.replaceChildren(detailsView);
+            dialog.showModal();
+        }
+        document.getElementById("view-signature").addEventListener("click", () => {
+            if (currentSignature) showFullDetails("Full PQC signature", currentSignature);
+        });
+        document.getElementById("view-key-details").addEventListener("click", () => {
+            if (currentKeyDetails) showFullDetails("Full ICCHSM key details", currentKeyDetails);
+        });
+
+        const service = {
+            showKey: "https://showkey-kez6dpnjlq-uc.a.run.app",
+            writeMessage: "https://writemessage-kez6dpnjlq-uc.a.run.app",
+            hashMessage: "https://hashmessage-kez6dpnjlq-uc.a.run.app",
+            signMessage: "https://signmessage-kez6dpnjlq-uc.a.run.app",
+            readSignature: "https://readsignature-kez6dpnjlq-uc.a.run.app",
+            verifySignature: "https://verifysignature-kez6dpnjlq-uc.a.run.app"
+        };
+        const liveMethods = {
+            sphincs: { id: "322601A", mechanism: "ckm-icc-shake256-mm-sphincsplus-simple" },
+            dilithium: { id: "3226012", mechanism: "ckm-icc-shake256-mm-dilithium" },
+            falcon: { id: "322600B", mechanism: "ckm-icc-shake256-mm-falcon" }
+        };
+        const methodByFamily = {
+            mldsa: "dilithium",
+            slhdsa: "sphincs",
+            fndsa: "falcon"
+        };
+        let messageIsSavedAndHashed = false;
+        let signatureIsCreated = false;
+        let currentSignature = "";
+        let currentFingerprint = "";
+        let currentKeyDetails = "";
+        let keyCredentialsVersion = 0;
+        let signatureIsVerified = false;
+
+        function byteLength(value) {
+            if (/^(?:[0-9a-f]{2})+$/i.test(value)) return value.length / 2;
+            return new TextEncoder().encode(value).length;
+        }
+
+        function formatByteCount(value) {
+            return value.toLocaleString() + (value === 1 ? " byte" : " bytes");
+        }
+
+        function pieSlicePath(startFraction, endFraction) {
+            if (endFraction <= startFraction) return "";
+            const center = 110;
+            const radius = 96;
+            const startAngle = -Math.PI / 2 + startFraction * Math.PI * 2;
+            const endAngle = -Math.PI / 2 + endFraction * Math.PI * 2;
+            const startX = center + radius * Math.cos(startAngle);
+            const startY = center + radius * Math.sin(startAngle);
+            const endX = center + radius * Math.cos(endAngle);
+            const endY = center + radius * Math.sin(endAngle);
+            const largeArc = endFraction - startFraction > 0.5 ? 1 : 0;
+            return `M ${center} ${center} L ${startX} ${startY} A ${radius} ${radius} 0 ${largeArc} 1 ${endX} ${endY} Z`;
+        }
+
+        function updateSummary() {
+            const message = document.getElementById("demo-message").value;
+            const values = [
+                { id: "message", bytes: message ? byteLength(message) : 0 },
+                { id: "hash", bytes: currentFingerprint ? byteLength(currentFingerprint) : 0 },
+                { id: "signature", bytes: currentSignature ? byteLength(currentSignature) : 0 }
+            ];
+            const sum = values.reduce((total, item) => total + item.bytes, 0);
+            let fraction = 0;
+            for (const item of values) {
+                const nextFraction = sum ? fraction + item.bytes / sum : 0;
+                document.getElementById("summary-slice-" + item.id).setAttribute("d", pieSlicePath(fraction, nextFraction));
+                const output = document.getElementById("summary-" + item.id + "-size");
+                output.textContent = item.bytes ? formatByteCount(item.bytes) : "Not measured yet";
+                fraction = nextFraction;
+            }
+            const description = sum
+                ? values.map(item => item.id + ": " + formatByteCount(item.bytes)).join(", ")
+                : "Complete the message and signature steps to compare their actual byte lengths in this pie chart.";
+            document.getElementById("summary-pie-description").textContent = description;
+            document.getElementById("summary-note").textContent = currentSignature
+                ? "The chart uses the actual byte sizes (total " + formatByteCount(sum) + "). Thin slices are still listed with their exact lengths."
+                : currentFingerprint
+                    ? "The message and fingerprint are measured. Create a PQC signature to complete the size comparison."
+                    : "The pie uses actual byte proportions. A small message or fingerprint may appear as a very thin slice next to a large signature.";
+        }
+
+        async function callService(url, method, values) {
+            const controller = new AbortController();
+            const timeout = window.setTimeout(() => controller.abort(), 15000);
+            const options = { method };
+            options.signal = controller.signal;
+            if (method === "POST") {
+                options.headers = { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" };
+                options.body = new URLSearchParams(values || {}).toString();
+            }
+            try {
+                const response = await fetch(url, options);
+                let payload;
+                try {
+                    payload = await response.json();
+                } catch (error) {
+                    if (error.name === "AbortError") throw error;
+                    throw new Error("The demo service returned an unreadable response (HTTP " + response.status + ").");
+                }
+                if (!response.ok) {
+                    throw new Error(payload.details || payload.error || "Demo service error (HTTP " + response.status + ").");
+                }
+                if (payload.error) throw new Error(payload.details || payload.error);
+                return payload;
+            } catch (error) {
+                if (error.name === "AbortError") {
+                    throw new Error("The ICCHSM service did not respond within 15 seconds. Check the connection and try again.");
+                }
+                if (error instanceof TypeError) {
+                    throw new Error("Could not reach the ICCHSM service. Check your connection or browser access and try again.");
+                }
+                throw error;
+            } finally {
+                window.clearTimeout(timeout);
+            }
+        }
+
+        function showResult(id, message, type) {
+            const output = document.getElementById(id);
+            output.textContent = message;
+            output.classList.toggle("success", type === "success");
+            output.classList.toggle("error", type === "error");
+        }
+
+        async function withBusy(button, action) {
+            if (button.disabled) return;
+            button.disabled = true;
+            if (button.id === "load-key") {
+                button.classList.add("is-loading");
+                button.setAttribute("aria-busy", "true");
+                button.querySelector(".button-label").textContent = "Connecting to ICCHSM";
+            }
+            try {
+                await action();
+            } catch (error) {
+                const outputId = button.dataset.output;
+                if (outputId) showResult(outputId, error.message || String(error), "error");
+                if (button.id === "load-key") {
+                    currentKeyDetails = "";
+                    document.getElementById("view-key-details").hidden = true;
+                    messageIsSavedAndHashed = false;
+                    signatureIsCreated = false;
+                    signatureIsVerified = false;
+                    currentFingerprint = "";
+                    currentSignature = "";
+                    document.getElementById("view-signature").hidden = true;
+                    showResult("hash-output", "", "");
+                    showResult("sign-output", "", "");
+                    updateSummary();
+                    updateProgress();
+                }
+                if (button.id === "verify-signature") {
+                    document.getElementById("verify-result").hidden = true;
+                }
+            } finally {
+                button.disabled = false;
+                if (button.id === "load-key") {
+                    button.classList.remove("is-loading");
+                    button.removeAttribute("aria-busy");
+                    button.querySelector(".button-label").textContent = "Connect to secure ICCHSM";
+                }
+            }
+        }
+
+        function authValues() {
+            const pin = document.getElementById("demo-pin").value.trim();
+            if (!pin) throw new Error("Enter the authorized demo PIN first.");
+            return { slot: document.getElementById("demo-slot").value, pin };
+        }
+
+        function methodValues() {
+            const methodKey = document.getElementById("demo-method").value;
+            const method = liveMethods[methodKey];
+            if (!method) throw new Error("Select a supported demo method.");
+            const id = document.getElementById("demo-method-id").value;
+            if (id !== method.id) {
+                throw new Error("The selected signature method ID is inconsistent. Select the method again and retry.");
+            }
+            return { id, mechanism: method.mechanism };
+        }
+
+        function updateProgress() {
+            const keyAndHashReady = document.getElementById("key-output").classList.contains("success") && messageIsSavedAndHashed;
+            const states = [
+                true,
+                keyAndHashReady,
+                signatureIsVerified,
+                signatureIsVerified
+            ];
+            const next = states.findIndex(done => !done);
+            document.querySelectorAll("[data-progress]").forEach(item => {
+                const number = Number(item.dataset.progress);
+                item.classList.toggle("done", states[number - 1]);
+                item.classList.toggle("current", next >= 0 && number === next + 1);
+                item.querySelector(".dot").textContent = states[number - 1] ? "✓" : number === next + 1 ? "●" : "○";
+            });
+        }
+
+        const loadButton = document.getElementById("load-key");
+        loadButton.dataset.output = "key-output";
+        loadButton.addEventListener("click", () => withBusy(loadButton, async () => {
+            document.getElementById("verify-result").hidden = true;
+            currentKeyDetails = "";
+            document.getElementById("view-key-details").hidden = true;
+            const auth = authValues();
+            const credentialsVersion = keyCredentialsVersion;
+            const result = await callService(service.showKey, "POST", auth);
+            if (credentialsVersion !== keyCredentialsVersion) {
+                throw new Error("Slot or PIN changed while connecting. Connect again to continue.");
+            }
+            if (typeof result.console_log !== "string" || !result.console_log.trim()) {
+                throw new Error("The ICCHSM service did not return key information.");
+            }
+            if (/^\s*error:/im.test(result.console_log)) {
+                throw new Error(result.console_log);
+            }
+            currentKeyDetails = result.console_log;
+            const privateKeys = result.console_log.split(/\r?\n/).map(line => line.trim())
+                .filter(line => /^Private Key Object;/i.test(line));
+            const summary = privateKeys.length
+                ? privateKeys.join("\n")
+                : "Connected, but no private key objects were found in the returned details.";
+            showResult("key-output", summary, "success");
+            document.getElementById("view-key-details").hidden = false;
+            updateProgress();
+        }));
+
+        const hashButton = document.getElementById("hash-message");
+        hashButton.dataset.output = "hash-output";
+        hashButton.addEventListener("click", () => withBusy(hashButton, async () => {
+            const message = document.getElementById("demo-message").value;
+            if (!message.trim()) throw new Error("Enter a non-sensitive demo message first.");
+            if (!document.getElementById("key-output").classList.contains("success")) {
+                throw new Error("Connect to the secure ICCHSM first.");
+            }
+            await callService(service.writeMessage, "POST", { message });
+            const result = await callService(service.hashMessage, "POST", {});
+            if (!result.binary_content) throw new Error("The service did not return a message fingerprint.");
+            showResult("hash-output", "Fingerprint created:\n" + result.binary_content, "success");
+            currentFingerprint = result.binary_content;
+            messageIsSavedAndHashed = true;
+            signatureIsCreated = false;
+            signatureIsVerified = false;
+            currentSignature = "";
+            document.getElementById("view-signature").hidden = true;
+            showResult("sign-output", "", "");
+            document.getElementById("verify-result").hidden = true;
+            updateSummary();
+            updateProgress();
+        }));
+
+        const signButton = document.getElementById("sign-message");
+        signButton.dataset.output = "sign-output";
+        signButton.addEventListener("click", () => withBusy(signButton, async () => {
+            if (!messageIsSavedAndHashed) throw new Error("Complete Step 2 and create a message fingerprint first.");
+            const result = await callService(service.signMessage, "POST", {
+                ...authValues(),
+                ...methodValues()
+            });
+            const signature = await callService(service.readSignature, "GET");
+            if (!signature.content) throw new Error("The signing service returned no signature.");
+            showResult("sign-output", (result.console_log || "PQC signature created.") + "\n\nSignature ready (" + signature.content.length.toLocaleString() + " characters).", "success");
+            currentSignature = signature.content;
+            signatureIsCreated = true;
+            signatureIsVerified = false;
+            document.getElementById("view-signature").hidden = false;
+            document.getElementById("verify-result").hidden = true;
+            updateSummary();
+            updateProgress();
+        }));
+
+        const verifyButton = document.getElementById("verify-signature");
+        verifyButton.dataset.output = "sign-output";
+        verifyButton.addEventListener("click", () => withBusy(verifyButton, async () => {
+            if (!signatureIsCreated) throw new Error("Create the PQC signature first.");
+            const result = await callService(service.verifySignature, "POST", {
+                ...authValues(),
+                ...methodValues()
+            });
+            const text = result.console_log || "Verification service completed.";
+            showResult("sign-output", text, "success");
+            const valid = /valid/i.test(text) && !/invalid|not valid/i.test(text);
+            signatureIsVerified = valid;
+            const verifyResult = document.getElementById("verify-result");
+            verifyResult.replaceChildren();
+            verifyResult.classList.toggle("unconfirmed", !valid);
+            if (valid) {
+                const check = document.createElement("span");
+                check.className = "verification-check";
+                check.setAttribute("aria-hidden", "true");
+                check.textContent = "✓";
+                verifyResult.append(check);
+            }
+            const message = document.createElement("span");
+            message.textContent = valid ? "Real Matter's demo ICCHSM verifier accepted the PQC signature." : "The service responded: " + text;
+            verifyResult.append(message);
+            verifyResult.hidden = false;
+            updateProgress();
+        }));
+
+        document.getElementById("demo-method").addEventListener("change", event => {
+            const selectedMethod = liveMethods[event.target.value];
+            if (!selectedMethod) return;
+            document.getElementById("demo-method-id").value = selectedMethod.id;
+            const familyByLiveMethod = { dilithium: "mldsa", sphincs: "slhdsa", falcon: "fndsa" };
+            setMethod(familyByLiveMethod[event.target.value]);
+            signatureIsCreated = false;
+            signatureIsVerified = false;
+            currentSignature = "";
+            document.getElementById("view-signature").hidden = true;
+            document.getElementById("verify-result").hidden = true;
+            showResult("sign-output", "", "");
+            updateSummary();
+            updateProgress();
+        });
+        document.getElementById("demo-message").addEventListener("input", () => {
+            messageIsSavedAndHashed = false;
+            signatureIsCreated = false;
+            signatureIsVerified = false;
+            currentFingerprint = "";
+            currentSignature = "";
+            document.getElementById("view-signature").hidden = true;
+            showResult("hash-output", "Message changed. Save it and create a new fingerprint before signing.", "");
+            showResult("sign-output", "", "");
+            document.getElementById("verify-result").hidden = true;
+            updateSummary();
+            updateProgress();
+        });
+        document.getElementById("demo-slot").addEventListener("change", () => {
+            keyCredentialsVersion++;
+            currentKeyDetails = "";
+            document.getElementById("view-key-details").hidden = true;
+            showResult("key-output", "Slot changed. Connect to the secure ICCHSM before continuing.", "");
+            messageIsSavedAndHashed = false;
+            signatureIsCreated = false;
+            signatureIsVerified = false;
+            currentFingerprint = "";
+            currentSignature = "";
+            document.getElementById("view-signature").hidden = true;
+            showResult("hash-output", "Connect to the selected slot and create a new message fingerprint.", "");
+            showResult("sign-output", "", "");
+            document.getElementById("verify-result").hidden = true;
+            updateSummary();
+            updateProgress();
+        });
+        document.getElementById("demo-pin").addEventListener("input", () => {
+            keyCredentialsVersion++;
+            if (!document.getElementById("key-output").classList.contains("success")) return;
+            currentKeyDetails = "";
+            document.getElementById("view-key-details").hidden = true;
+            showResult("key-output", "PIN changed. Connect to the secure ICCHSM again to continue.", "");
+            messageIsSavedAndHashed = false;
+            signatureIsCreated = false;
+            signatureIsVerified = false;
+            currentFingerprint = "";
+            currentSignature = "";
+            document.getElementById("view-signature").hidden = true;
+            document.getElementById("verify-result").hidden = true;
+            updateSummary();
+            updateProgress();
+        });
+
+        function enableBlockTransitions() {
+            const targets = document.querySelectorAll([
+                "main > .hero > *",
+                "main > .story-card",
+                "main > .section > .section-heading",
+                "main > .section > .panel",
+                "main > .section > .notice",
+                "main > .section > .progress-list",
+                "main > .section > .steps",
+                ".steps > .step-card",
+                "footer"
+            ].join(","));
+            const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            targets.forEach((target, index) => {
+                target.classList.add("motion-block");
+                target.style.transitionDelay = (index % 4) * 65 + "ms";
+            });
+            if (prefersReducedMotion || !("IntersectionObserver" in window)) {
+                targets.forEach(target => target.classList.add("is-visible"));
+                return;
+            }
+            document.body.classList.add("motion-ready");
+            const observer = new IntersectionObserver(entries => {
+                entries.forEach(entry => {
+                    if (!entry.isIntersecting) return;
+                    entry.target.classList.add("is-visible");
+                    observer.unobserve(entry.target);
+                });
+            }, { threshold: 0.08, rootMargin: "0px 0px -24px 0px" });
+            targets.forEach(target => observer.observe(target));
+        }
+
+        updateSummary();
+        enableBlockTransitions();
+        setMethod("slhdsa");
+        updateProgress();
+    </script>
+</body>
+</html>
