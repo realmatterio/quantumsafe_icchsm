@@ -28,6 +28,8 @@ This user manual guides you through the demonstration interface for quantum-safe
 
 Open [appPQCMultisig.html](appPQCMultisig.html) for a mobile-first, plain-language guide to RSA transition risk, NIST post-quantum signature families, and a guided live PQC signing and verification experience. The live HSM demo performs PQC signing only; it does not implement RSA signing or combined RSA-and-PQC verification.
 
+Continue to [appPQCkem.html](appPQCkem.html) for a companion guide to key encapsulation and a live ICCHSM fingerprint encryption/decryption demonstration. The original service uses shared intermediate files: use only non-sensitive sample data, and be aware that other users or tabs may affect results. The demo does not expose KEM shared secrets or demonstrate an end-to-end secure channel.
+
 &nbsp;
 
 ## Getting Started

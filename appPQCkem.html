@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#fff3e8">
+    <title>PQC KEM: A Safer Secret-Sharing Story | Real Matter</title>
+    <style>
+        :root { color-scheme: light; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #38281f; background: #fff3e8; }
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body { margin: 0; line-height: 1.55; }
+        button, input, select { font: inherit; }
+        button { cursor: pointer; }
+        a { color: #99410c; }
+        .shell { width: min(100% - 28px, 1040px); margin-inline: auto; }
+        .topbar { position: sticky; z-index: 5; top: 0; background: rgba(255,255,255,.95); border-bottom: 1px solid #f1d8c6; backdrop-filter: blur(14px); }
+        .title-banner { display: block; width: 100%; height: auto; }
+        main { padding-bottom: 32px; }
+        .hero { padding: 48px 0 28px; }
+        .eyebrow { color: #a24a13; font-size: .76rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+        .hero .eyebrow { margin-bottom: .5rem; }
+        h1, h2, h3, p { margin-top: 0; }
+        h1 { max-width: 760px; margin-bottom: 14px; color: #71320e; font-size: clamp(2.15rem, 8vw, 4.2rem); line-height: 1.04; letter-spacing: -.05em; }
+        h2 { font-size: clamp(1.48rem, 5vw, 2.15rem); line-height: 1.15; letter-spacing: -.035em; }
+        h3 { font-size: 1.06rem; }
+        .muted, .section-heading p { color: #715b4f; }
+        .hero-actions, .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+        .button { min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 16px; border: 1px solid transparent; border-radius: 12px; background: #a74b13; color: #fff; font-weight: 750; text-decoration: none; transition: transform .18s ease, background .18s ease; }
+        .button:hover { background: #7f360c; transform: translateY(-1px); }
+        .button.secondary { background: #fff; border-color: #e9cbb6; color: #71320e; }
+        .button:disabled { cursor: not-allowed; opacity: .6; transform: none; }
+        .text-button { padding: 0; border: 0; background: transparent; color: #99410c; font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }
+        .section { padding: 30px 0; scroll-margin-top: 130px; }
+        .section-heading { max-width: 760px; margin-bottom: 20px; }
+        .card, .step { border: 1px solid #f0d7c6; border-radius: 20px; background: #fff; box-shadow: 0 16px 44px rgba(104, 51, 18, .08); transition: transform .2s ease, box-shadow .2s ease; }
+        .card:hover, .step:hover { transform: translateY(-2px); box-shadow: 0 20px 50px rgba(104, 51, 18, .13); }
+        .card { padding: 20px; }
+        .flow, .methods, .steps { display: grid; gap: 12px; }
+        .flow-item { display: flex; align-items: flex-start; gap: 12px; padding: 14px; border: 1px solid #f1ddce; border-radius: 15px; background: #fffaf5; }
+        .flow-icon, .number { display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 auto; border-radius: 13px; background: #ffead8; color: #97400d; font-weight: 800; }
+        .flow-item strong { display: block; }
+        .flow-item small { color: #715b4f; }
+        .notice { margin: 16px 0; padding: 15px; border: 1px solid #efcc9c; border-radius: 14px; background: #fff8e9; color: #65420d; }
+        .method { border: 1px solid #f0d7c6; border-radius: 16px; padding: 16px; background: #fffaf5; }
+        .method h3 { margin-bottom: 5px; }
+        .method p { margin-bottom: 8px; color: #715b4f; font-size: .9rem; }
+        .badge { display: inline-block; margin-bottom: 8px; padding: 4px 9px; border-radius: 999px; background: #ffead8; color: #813909; font-size: .72rem; font-weight: 800; }
+        .step { padding: 18px; min-width: 0; }
+        .step-head { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 15px; }
+        .step-head h3 { margin: 0 0 4px; }
+        .step-head p { margin: 0; color: #715b4f; font-size: .9rem; }
+        label { display: block; margin: 12px 0 5px; font-size: .88rem; font-weight: 750; }
+        input, select { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid #dec8b9; border-radius: 11px; background: #fff; color: #38281f; }
+        input[readonly] { background: #fff8f2; }
+        .field-help { margin: 8px 0 0; color: #715b4f; font-size: .82rem; }
+        .output { min-height: 48px; max-height: 200px; overflow: auto; margin: 12px 0 0; padding: 12px; border: 1px solid #f0d7c6; border-radius: 12px; background: #fffaf5; color: #493529; font: .82rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; white-space: pre-wrap; }
+        .output:empty::before { content: "Your result will appear here."; color: #8d796c; }
+        .output.success { border-color: #a7dfca; background: #f0faf6; color: #165a49; }
+        .output.error { border-color: #f0c2ba; background: #fff5f3; color: #863a2e; }
+        .result { margin-top: 12px; padding: 13px; border-radius: 12px; background: #f0faf6; color: #165a49; font-weight: 750; }
+        .check { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 7px; border-radius: 50%; background: #07866d; color: white; }
+        [hidden] { display: none !important; }
+        .progress { display: grid; gap: 6px; margin: 16px 0; padding: 0; list-style: none; color: #715b4f; font-size: .9rem; }
+        .progress .done { color: #12634e; font-weight: 700; }
+        .summary { margin-top: 20px; }
+        .summary h3 { margin-bottom: 5px; font-size: 1.25rem; }
+        .summary-content { display: grid; gap: 20px; margin-top: 16px; }
+        .summary-circles { display: block; width: min(100%, 240px); height: auto; margin: auto; }
+        .summary-circle { transition: none; }
+        #circle-fingerprint { fill: #ededed; }
+        #circle-encrypted { fill: #d3d3d3; }
+        #circle-recovered { fill: #b6b6b6; }
+        #circle-fingerprint.ready { fill: #f7bd78; }
+        #circle-encrypted.ready { fill: #e7883f; }
+        #circle-recovered.ready { fill: #b94e15; }
+        #circle-recovered.error { fill: #a63d33; }
+        .summary-stages { display: grid; gap: 14px; }
+        .summary-stage { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 10px; }
+        .summary-swatch { width: 14px; height: 14px; margin-top: 5px; border-radius: 50%; }
+        .summary-swatch.fingerprint { background: #f7bd78; }
+        .summary-swatch.encrypted { background: #e7883f; }
+        .summary-swatch.recovered { background: #b94e15; }
+        .summary-stage h4 { margin: 0 0 4px; color: #71320e; font-size: 1rem; }
+        .summary-stage p { margin: 0 0 5px; color: #715b4f; font-size: .88rem; }
+        .summary-status { font-weight: 700; }
+        .summary-status.ready { color: #165a49; }
+        .summary-status.error { color: #863a2e; }
+        .summary-stage .text-button:disabled { color: #8d796c; cursor: not-allowed; text-decoration: none; }
+        footer { padding: 24px 0 30px; border-top: 1px solid #f0d7c6; color: #715b4f; font-size: .84rem; }
+        footer p { margin-bottom: 7px; }
+        dialog { width: min(100% - 28px, 620px); max-height: 82vh; padding: 0; overflow: hidden; border: 1px solid #f0d7c6; border-radius: 20px; color: #38281f; box-shadow: 0 25px 80px rgba(70, 35, 18, .25); }
+        dialog::backdrop { background: rgba(50, 27, 16, .5); }
+        .dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 18px 20px; border-bottom: 1px solid #f0d7c6; }
+        .dialog-head h2 { margin: 0; font-size: 1.25rem; }
+        .dialog-close { width: 40px; height: 40px; border: 0; border-radius: 12px; background: #fff1e6; color: #71320e; font-size: 1.25rem; }
+        .dialog-content { max-height: calc(82vh - 78px); overflow: auto; padding: 20px; }
+        .dialog-content pre { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; font: .78rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+        @media (min-width: 700px) {
+            .shell { width: min(100% - 48px, 1040px); }
+            .hero { padding-top: 66px; }
+            .flow, .methods { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .summary-content { grid-template-columns: minmax(180px, 260px) minmax(0, 1fr); align-items: center; }
+            .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .card { padding: 25px; }
+        }
+        @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition-duration: .01ms !important; } }
+    </style>
+</head>
+<body>
+    <header class="topbar"><img class="title-banner" src="Logo_Title_IronCAP_RealMatter_1000x150.png" alt="IronCAP and Real Matter"></header>
+    <main class="shell">
+        <section class="hero" aria-labelledby="page-title">
+            <div class="eyebrow">The next chapter of PQC trust</div>
+            <h1 id="page-title">A safer way to share a secret for tomorrow.</h1>
+            <p class="muted">A signature helps you recognize who approved something. A key encapsulation mechanism (KEM) helps two parties establish a shared secret for protecting information. Let’s see the difference.</p>
+            <div class="hero-actions"><a class="button" href="#try-demo">Try the ICCHSM demo →</a><button class="button secondary" type="button" data-detail="kem">What is a KEM?</button></div>
+        </section>
+
+        <section class="section" aria-labelledby="story-title">
+            <div class="section-heading"><div class="eyebrow">A story in three moments</div><h2 id="story-title">A public lock, a private key, and a shared secret</h2><p>Think of a public lock anyone can use, and a private key held only by its owner.</p></div>
+            <div class="card flow">
+                <div class="flow-item"><span class="flow-icon" aria-hidden="true">1</span><div><strong>Share the public key</strong><small>The recipient shares a public key while keeping the private key protected.</small></div></div>
+                <div class="flow-item"><span class="flow-icon" aria-hidden="true">2</span><div><strong>Encapsulate</strong><small>The sender creates a shared secret and a public package called a ciphertext.</small></div></div>
+                <div class="flow-item"><span class="flow-icon" aria-hidden="true">3</span><div><strong>Decapsulate</strong><small>The recipient uses the private key and ciphertext to recover the same secret.</small></div></div>
+            </div>
+            <p class="field-help">A KEM establishes a secret; a separate authenticated encryption scheme normally uses that secret to protect data. The live demo below uses the ICCHSM toolkit’s encrypt/decrypt interface rather than displaying a raw shared secret.</p>
+        </section>
+
+        <section class="section" aria-labelledby="methods-title">
+            <div class="section-heading"><div class="eyebrow">Choose an approach</div><h2 id="methods-title">Different families, different trade-offs</h2><p>The original toolkit pairs each encryption family with a signature key. Here we use its SPHINCS+ pairing for each choice.</p></div>
+            <div class="methods">
+                <article class="method"><span class="badge">NIST FIPS 203</span><h3>Kyber / ML-KEM</h3><p>A lattice-based family standardized by NIST as ML-KEM. Often a practical balance of size and speed.</p><p><strong>Consider:</strong> Confirm the toolkit's specific variant and interoperability before deployment.</p><button class="text-button" type="button" data-detail="kyber">See details</button></article>
+                <article class="method"><span class="badge">Code-based</span><h3>Classic McEliece</h3><p>A different mathematical approach with a long research history.</p><p><strong>Consider:</strong> Public keys can be large; measure storage and network needs.</p><button class="text-button" type="button" data-detail="classic">See details</button></article>
+                <article class="method"><span class="badge">Toolkit option</span><h3>Modern McEliece</h3><p>The original ICCHSM demo’s default McEliece-family option.</p><p><strong>Consider:</strong> Check the vendor’s specifications, sizes and compatibility.</p><button class="text-button" type="button" data-detail="modern">See details</button></article>
+            </div>
+        </section>
+
+        <section class="section" id="try-demo" aria-labelledby="demo-title">
+            <div class="section-heading"><div class="eyebrow">Your guided experience</div><h2 id="demo-title">Protect a fingerprint, then recover it</h2><p>Follow the same remote ICCHSM operations as the original demo, using a non-sensitive sample message.</p></div>
+            <div class="notice"><strong>Demo only:</strong> This page sends your sample message and demo PIN to remote ICCHSM services. Do not enter production PINs, secrets, or private data. The service uses shared intermediate files, so other users or tabs can interfere. A match does not prove a secure private channel or a complete KEM implementation.</div>
+            <ol class="progress" aria-label="Demo progress">
+                <li id="progress-key">○ 1. Connect to ICCHSM</li>
+                <li id="progress-hash">○ 2. Create a fingerprint</li>
+                <li id="progress-encrypt">○ 3. Protect the fingerprint</li>
+                <li id="progress-decrypt">○ 4. Recover and compare</li>
+            </ol>
+            <div class="steps">
+                <article class="step">
+                    <div class="step-head"><span class="number">1</span><div><h3>Choose and connect</h3><p>Select the encryption family and connect to a demo slot.</p></div></div>
+                    <label for="method">Encryption family</label>
+                    <select id="method"><option value="kyber">Kyber / ML-KEM</option><option value="cm">Classic McEliece</option><option value="mm">Modern McEliece</option></select>
+                    <label for="mechanism">Combined toolkit mechanism</label><input id="mechanism" readonly>
+                    <label for="key-id">Signature-paired key ID</label><input id="key-id" readonly>
+                    <label for="slot">ICCHSM slot</label><select id="slot"><option value="1209011109">1209011109</option><option value="1661660599">1661660599</option></select>
+                    <label for="pin">Demo PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="4321">
+                    <div class="actions"><button class="button" type="button" id="connect">Connect to secure ICCHSM</button></div>
+                    <pre class="output" id="key-output" role="status" aria-live="polite"></pre>
+                    <div class="actions"><button class="text-button" id="view-key" type="button" hidden>View full ICCHSM key details</button></div>
+                </article>
+                <article class="step">
+                    <div class="step-head"><span class="number">2</span><div><h3>Create a fingerprint</h3><p>Save a sample message and ask the service to hash it.</p></div></div>
+                    <label for="message">Non-sensitive sample message</label><input id="message" maxlength="500" autocomplete="off" value="I approve this sample transaction.">
+                    <div class="actions"><button class="button" type="button" id="hash">Save &amp; create fingerprint</button></div>
+                    <pre class="output" id="hash-output" role="status" aria-live="polite"></pre>
+                </article>
+                <article class="step">
+                    <div class="step-head"><span class="number">3</span><div><h3>Protect the fingerprint</h3><p>The selected ICCHSM mechanism encrypts the saved fingerprint.</p></div></div>
+                    <div class="actions"><button class="button" type="button" id="encrypt">Protect fingerprint</button></div>
+                    <pre class="output" id="encrypt-output" role="status" aria-live="polite"></pre>
+                    <div class="actions"><button class="text-button" id="view-encrypted" type="button" hidden>View full encrypted content</button></div>
+                </article>
+                <article class="step">
+                    <div class="step-head"><span class="number">4</span><div><h3>Recover and compare</h3><p>Decrypt the result and compare it with your fingerprint.</p></div></div>
+                    <div class="actions"><button class="button" type="button" id="decrypt">Recover fingerprint</button></div>
+                    <pre class="output" id="decrypt-output" role="status" aria-live="polite"></pre>
+                    <div class="result" id="match-result" role="status" hidden><span class="check" aria-hidden="true">✓</span>Real Matter's demo ICCHSM recovered the same fingerprint.</div>
+                    <div class="actions"><button class="text-button" id="view-decrypted" type="button" hidden>View full recovered content</button></div>
+                </article>
+            </div>
+            <section class="summary card" aria-labelledby="summary-title">
+                <div class="eyebrow">Your protection journey</div>
+                <h3 id="summary-title">Summary: three stages, one fingerprint</h3>
+                <p class="muted">Follow the sample fingerprint through the ICCHSM demo. View each stage’s details when its result is ready.</p>
+                <div class="summary-content">
+                    <svg class="summary-circles" viewBox="0 0 240 240" role="img" aria-label="Three concentric circles representing fingerprint, KEM encryption and KEM decryption">
+                        <circle class="summary-circle" id="circle-recovered" cx="120" cy="120" r="115"/>
+                        <circle class="summary-circle" id="circle-encrypted" cx="120" cy="120" r="82"/>
+                        <circle class="summary-circle" id="circle-fingerprint" cx="120" cy="120" r="49"/>
+                        <g aria-hidden="true" fill="none" stroke="#71320e" stroke-width="3" stroke-linejoin="round">
+                            <rect x="92" y="101" width="56" height="38" rx="4" fill="#fffaf5"/>
+                            <path d="M94 104 120 123 146 104 M94 136 111 122 M146 136 129 122"/>
+                        </g>
+                    </svg>
+                    <div class="summary-stages">
+                        <div class="summary-stage">
+                            <span class="summary-swatch fingerprint" aria-hidden="true"></span>
+                            <div><h4>Fingerprint</h4>
+                                <p>The sample message becomes a short digital fingerprint.</p>
+                                <p class="summary-status" id="summary-fingerprint" role="status">Waiting for a fingerprint.</p>
+                                <button class="text-button" id="summary-view-fingerprint" type="button" disabled>View fingerprint</button></div>
+                        </div>
+                        <div class="summary-stage">
+                            <span class="summary-swatch encrypted" aria-hidden="true"></span>
+                            <div><h4>KEM encryption</h4>
+                                <p>The ICCHSM encrypts the fingerprint using the selected toolkit mechanism.</p>
+                                <p class="summary-status" id="summary-encrypted" role="status">Waiting for encryption.</p>
+                                <button class="text-button" id="summary-view-encrypted" type="button" disabled>View encrypted content</button></div>
+                        </div>
+                        <div class="summary-stage">
+                            <span class="summary-swatch recovered" aria-hidden="true"></span>
+                            <div><h4>KEM decryption</h4>
+                                <p>The ICCHSM recovers the content and compares it with the original fingerprint.</p>
+                                <p class="summary-status" id="summary-recovered" role="status">Waiting for recovery.</p>
+                                <button class="text-button" id="summary-view-recovered" type="button" disabled>View recovered content</button></div>
+                        </div>
+                    </div>
+                </div>
+                <p class="field-help">Grey circles are waiting for results; orange circles mark completed stages. A red outer circle indicates a mismatch. The illustration does not represent actual data sizes or exposed KEM shared secrets.</p>
+            </section>
+        </section>
+        <section class="section"><div class="card"><h2>Explore the signature story again</h2><p class="muted">Signatures and key establishment serve different purposes. Explore how the ICCHSM demo verifies a PQC signature.</p><a class="button secondary" href="appPQCMultisig.html">← Back to the PQC signature story</a></div></section>
+    </main>
+    <footer><div class="shell">
+        <p><strong>© Real Matter Technology Limited.</strong> All rights reserved.</p>
+        <p>Presented by <a href="https://www.realmatter.io" target="_blank" rel="noopener noreferrer">Real Matter · www.realmatter.io</a></p>
+        <p>The <a href="https://ironcap.ca/" target="_blank" rel="noopener noreferrer"><strong>IronCAP™</strong></a> ICCHSM Toolkits allow vendors of a wide variety of vertical applications to easily transform their products, ensuring protection against cyberattacks from not only today's classical computing world but also future threats from quantum computers.</p>
+        <p aria-hidden="true">⬙</p>
+        <p><a href="https://www.01com.com/" target="_blank" rel="noopener noreferrer"><strong>01 Quantum</strong></a> and <a href="https://www.realmatter.io/" target="_blank" rel="noopener noreferrer"><strong>Real Matter Technology</strong></a> combine their expertise in Quantum-Safe <a href="https://ironcap.ca/" target="_blank" rel="noopener noreferrer"><strong>IronCAP</strong></a> and <a href="https://quantumbesu.web.app/quantumbesu.html/" target="_blank" rel="noopener noreferrer"><strong>Chip-Level Blockchain</strong></a> technologies to deliver post-quantum cryptography (PQC) solutions that redefine security standards for the financial world.</p>
+    </div></footer>
+    <dialog id="dialog" aria-labelledby="dialog-title">
+        <div class="dialog-head"><h2 id="dialog-title">More detail</h2><button class="dialog-close" type="button" aria-label="Close details">×</button></div>
+        <div class="dialog-content" id="dialog-content"></div>
+    </dialog>
+    <script>
+        "use strict";
+        const byId = id => document.getElementById(id);
+        const methods = {
+            kyber: { id: "322601B", mechanism: "ckm-icc-shake256-kyber-sphincsplus-simple" },
+            cm: { id: "322601C", mechanism: "ckm-icc-shake256-cm-sphincsplus-simple" },
+            mm: { id: "322601A", mechanism: "ckm-icc-shake256-mm-sphincsplus-simple" }
+        };
+        const services = {
+            showKey: "https://showkey-kez6dpnjlq-uc.a.run.app",
+            write: "https://writemessage-kez6dpnjlq-uc.a.run.app",
+            hash: "https://hashmessage-kez6dpnjlq-uc.a.run.app",
+            encrypt: "https://encryptmessage-kez6dpnjlq-uc.a.run.app",
+            readEncrypted: "https://readencrypted-kez6dpnjlq-uc.a.run.app",
+            decrypt: "https://decryptmessage-kez6dpnjlq-uc.a.run.app",
+            readDecrypted: "https://readdecrypted-kez6dpnjlq-uc.a.run.app"
+        };
+        const details = {
+            kem: { title: "What is a KEM?", text: "A key encapsulation mechanism lets a sender create a shared secret using a recipient's public key and send a ciphertext to the recipient. The recipient uses its private key to recover the same secret. Applications normally derive encryption keys from that secret and use authenticated encryption for their data. This live demo instead follows the original toolkit's encrypt/decrypt interface for a message fingerprint; it does not expose or compare KEM shared secrets." },
+            kyber: { title: "Kyber and ML-KEM", text: "ML-KEM is standardized in NIST FIPS 203 and is based on module lattices. It offers multiple parameter sets with different security categories and sizes. The original toolkit calls its option Kyber; this demo does not establish that the toolkit's particular mechanism is FIPS 203 compliant or interoperable with every ML-KEM implementation. Benchmark and validate the specific deployment." },
+            classic: { title: "Classic McEliece", text: "Classic McEliece is a code-based KEM with a long research history. Its large public keys can affect distribution and storage. It is not the ML-KEM standard in FIPS 203; check the toolkit's exact variant and test its performance and interoperability." },
+            modern: { title: "Modern McEliece", text: "Modern McEliece is the name used by the original ICCHSM demo for one of its encryption options. Consult the vendor for the construction, security level, key sizes and compatibility. Do not assume it is identical to Classic McEliece or standardized ML-KEM." }
+        };
+        let keyDetails = "", fingerprint = "", encrypted = "", recovered = "";
+        let connected = false, protectedFingerprint = false, matched = false;
+        const controls = ["method", "slot", "pin", "message", "connect", "hash", "encrypt", "decrypt"];
+
+        function output(id, text, type = "") {
+            const element = byId(id);
+            element.textContent = text;
+            element.classList.toggle("success", type === "success");
+            element.classList.toggle("error", type === "error");
+        }
+        function progress() {
+            for (const [id, label, done] of [
+                ["progress-key", "1. Connect to ICCHSM", connected],
+                ["progress-hash", "2. Create a fingerprint", !!fingerprint],
+                ["progress-encrypt", "3. Protect the fingerprint", protectedFingerprint],
+                ["progress-decrypt", "4. Recover and compare", matched]
+            ]) {
+                byId(id).textContent = (done ? "✓ " : "○ ") + label;
+                byId(id).classList.toggle("done", done);
+            }
+            const summaries = [
+                ["fingerprint", fingerprint, fingerprint ? "Fingerprint ready (" + fingerprint.length.toLocaleString() + " characters)." : "Waiting for a fingerprint.", false],
+                ["encrypted", encrypted, protectedFingerprint ? "Encrypted content ready (" + encrypted.length.toLocaleString() + " characters)." : "Waiting for encryption.", false],
+                ["recovered", recovered, recovered ? (matched ? "Recovered fingerprint matches." : "Recovered content does not match.") : "Waiting for recovery.", !!recovered && !matched]
+            ];
+            for (const [name, value, text, isError] of summaries) {
+                const status = byId("summary-" + name);
+                status.textContent = text;
+                status.classList.toggle("ready", !!value && !isError);
+                status.classList.toggle("error", isError);
+                byId("circle-" + name).classList.toggle("ready", !!value && !isError);
+                byId("circle-" + name).classList.toggle("error", isError);
+                byId("summary-view-" + name).disabled = !value;
+            }
+        }
+        function clearFrom(stage) {
+            if (stage <= 1) { connected = false; keyDetails = ""; byId("view-key").hidden = true; output("key-output", ""); }
+            if (stage <= 2) { fingerprint = ""; output("hash-output", ""); }
+            if (stage <= 3) { protectedFingerprint = false; encrypted = ""; byId("view-encrypted").hidden = true; output("encrypt-output", ""); }
+            if (stage <= 4) { matched = false; recovered = ""; byId("view-decrypted").hidden = true; byId("match-result").hidden = true; output("decrypt-output", ""); }
+            progress();
+        }
+        function updateMethod() {
+            const method = methods[byId("method").value];
+            byId("mechanism").value = method.mechanism;
+            byId("key-id").value = method.id;
+        }
+        function auth() {
+            const pin = byId("pin").value.trim();
+            if (!pin) throw new Error("Enter the authorized demo PIN first.");
+            return { slot: byId("slot").value, pin };
+        }
+        function operationValues() { return { ...auth(), ...methods[byId("method").value] }; }
+        async function request(url, values) {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 15000);
+            try {
+                const options = { signal: controller.signal, cache: "no-store" };
+                if (values !== undefined) {
+                    options.method = "POST";
+                    options.headers = { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" };
+                    options.body = new URLSearchParams(values).toString();
+                }
+                const response = await fetch(url, options);
+                let data;
+                try { data = await response.json(); }
+                catch (error) {
+                    if (error.name === "AbortError") throw error;
+                    throw new Error("The ICCHSM service returned an unreadable response (HTTP " + response.status + ").");
+                }
+                if (!response.ok || data.error) throw new Error(data.details || data.error || "ICCHSM service error (HTTP " + response.status + ").");
+                if (typeof data.console_log === "string" && /^\s*error:/im.test(data.console_log)) throw new Error(data.console_log);
+                return data;
+            } catch (error) {
+                if (error.name === "AbortError") throw new Error("The ICCHSM service did not respond within 15 seconds. Please try again.");
+                if (error instanceof TypeError) throw new Error("Could not reach the ICCHSM service. Check your connection and try again.");
+                throw error;
+            } finally { clearTimeout(timeout); }
+        }
+        function requireText(value, description) {
+            if (typeof value !== "string" || !value.trim()) throw new Error("The ICCHSM service did not return " + description + ".");
+            return value;
+        }
+        async function run(buttonId, outputId, action) {
+            const button = byId(buttonId);
+            const label = button.textContent;
+            controls.forEach(id => { byId(id).disabled = true; });
+            button.textContent = "Connecting to ICCHSM → → →";
+            try { await action(); }
+            catch (error) { output(outputId, error.message || String(error), "error"); }
+            finally { controls.forEach(id => { byId(id).disabled = false; }); button.textContent = label; progress(); }
+        }
+        function showDialog(title, text, preformatted = false) {
+            byId("dialog-title").textContent = title;
+            const content = document.createElement(preformatted ? "pre" : "p");
+            content.textContent = text;
+            byId("dialog-content").replaceChildren(content);
+            byId("dialog").showModal();
+        }
+        document.querySelectorAll("[data-detail]").forEach(button => button.addEventListener("click", () => {
+            const detail = details[button.dataset.detail];
+            showDialog(detail.title, detail.text);
+        }));
+        byId("dialog").querySelector(".dialog-close").addEventListener("click", () => byId("dialog").close());
+        byId("view-key").addEventListener("click", () => showDialog("Full ICCHSM key details", keyDetails, true));
+        byId("view-encrypted").addEventListener("click", () => showDialog("Full encrypted content", encrypted, true));
+        byId("view-decrypted").addEventListener("click", () => showDialog("Full recovered content", recovered, true));
+        byId("summary-view-fingerprint").addEventListener("click", () => showDialog("Full fingerprint", fingerprint, true));
+        byId("summary-view-encrypted").addEventListener("click", () => showDialog("Full encrypted content", encrypted, true));
+        byId("summary-view-recovered").addEventListener("click", () => showDialog("Full recovered content", recovered, true));
+        byId("method").addEventListener("change", () => { updateMethod(); clearFrom(1); });
+        byId("slot").addEventListener("change", () => clearFrom(1));
+        byId("pin").addEventListener("input", () => clearFrom(1));
+        byId("message").addEventListener("input", () => clearFrom(2));
+        byId("connect").addEventListener("click", () => run("connect", "key-output", async () => {
+            clearFrom(1);
+            const result = await request(services.showKey, auth());
+            keyDetails = requireText(result.console_log, "key details");
+            byId("view-key").hidden = false;
+            const privateKeys = keyDetails.split(/\r?\n/).map(line => line.trim()).filter(line => /^Private Key Object;/i.test(line));
+            if (!privateKeys.length) throw new Error("The service returned no private key objects. Check the full key details and try another slot.");
+            output("key-output", privateKeys.join("\n"), "success");
+            connected = true;
+        }));
+        byId("hash").addEventListener("click", () => run("hash", "hash-output", async () => {
+            clearFrom(2);
+            if (!connected) throw new Error("Connect to ICCHSM first.");
+            const message = byId("message").value;
+            if (!message.trim()) throw new Error("Enter a non-sensitive sample message first.");
+            const saved = await request(services.write, { message });
+            requireText(saved.status, "a message-save confirmation");
+            const result = await request(services.hash, {});
+            fingerprint = requireText(result.binary_content, "a fingerprint").trim();
+            output("hash-output", "Fingerprint created:\n" + fingerprint, "success");
+        }));
+        byId("encrypt").addEventListener("click", () => run("encrypt", "encrypt-output", async () => {
+            clearFrom(3);
+            if (!fingerprint) throw new Error("Create a fingerprint first.");
+            const result = await request(services.encrypt, operationValues());
+            const log = requireText(result.console_log, "an encryption result");
+            const content = await request(services.readEncrypted);
+            encrypted = requireText(content.content, "encrypted content");
+            protectedFingerprint = true;
+            output("encrypt-output", log + "\nEncrypted content ready (" + encrypted.length.toLocaleString() + " characters).", "success");
+            byId("view-encrypted").hidden = false;
+        }));
+        byId("decrypt").addEventListener("click", () => run("decrypt", "decrypt-output", async () => {
+            clearFrom(4);
+            if (!protectedFingerprint) throw new Error("Protect the fingerprint first.");
+            const result = await request(services.decrypt, operationValues());
+            const log = requireText(result.console_log, "a decryption result");
+            const content = await request(services.readDecrypted);
+            recovered = requireText(content.content, "recovered content").trim();
+            byId("view-decrypted").hidden = false;
+            if (recovered !== fingerprint) throw new Error("The recovered content does not match your fingerprint. Another user or tab may have changed the shared demo data. Start again from Step 2.");
+            matched = true;
+            output("decrypt-output", log + "\nRecovered fingerprint matches the original.", "success");
+            byId("match-result").hidden = false;
+        }));
+        updateMethod();
+        progress();
+    </script>
+</body>
+</html>
